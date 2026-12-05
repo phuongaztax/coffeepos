@@ -34,8 +34,8 @@ jobs:
       DATABASE_URL: postgresql://coffeepos_test:coffeepos_test@127.0.0.1:55434/coffeepos_test
       SESSION_SECRET: test-secret-chi-dung-cho-kiem-thu-0123456789abcdef
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -48,7 +48,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: playwright-report
           path: web/playwright-report
@@ -64,7 +64,7 @@ jobs:
       name: production
       url: http://coffeepos.soft-az.online:8088
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build image
         run: docker build -t coffeepos-web:latest web
       - name: Gửi image lên VPS, chạy, kiểm tra health (hỏng thì VPS tự quay về bản trước)

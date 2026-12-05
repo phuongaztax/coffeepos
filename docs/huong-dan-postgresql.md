@@ -171,7 +171,7 @@ Máy đã cài sẵn extension **SQLTools** và **SQLTools PostgreSQL Driver**. 
 
 ## Bảo mật
 
-- **Đổi mật khẩu root VPS** (`passwd` trên VPS), vì mật khẩu cũ đã bị chia sẻ qua chat.
+- Mật khẩu root VPS **đã đổi ngày 2026-12-06** (mật khẩu cũ từng bị chia sẻ qua chat). Mật khẩu mới ở `tai-khoan.local.md` (không commit).
 - Không mở cổng 5433 ra Internet. Nếu sau này app trên Vercel cần kết nối thẳng, phải tính lại: bật SSL, giới hạn IP, dùng mật khẩu riêng.
 - Nên chuyển sang đăng nhập SSH bằng key thay cho mật khẩu.
 

@@ -1,0 +1,37 @@
+@startuml state-don-hang
+title QP-1 — Chuyển trạng thái đơn hàng
+
+skinparam state {
+  BackgroundColor<<cuối>> #E8F5E9
+}
+
+[*] --> ChoPha : Thu ngân thanh toán\n(POST /api/orders → 201)
+
+state "Chờ pha" as ChoPha
+state "Đang pha" as DangPha
+state "Hoàn tất" as HoanTat <<cuối>>
+state "Đã hủy" as DaHuy <<cuối>>
+
+ChoPha --> DangPha : Nhận\n[Pha chế]
+DangPha --> HoanTat : Hoàn tất\n[Pha chế]
+ChoPha --> DaHuy : Hủy\n[Thu ngân, Quản lý] (giả định B1)
+
+HoanTat --> [*]
+DaHuy --> [*]
+
+note right of HoanTat
+  <b>Bị cấm → 409</b>, trạng thái giữ nguyên:
+  • Hoàn tất → Đã hủy (tiêu chí QP-1)
+  • Đang pha → Đã hủy (giả định B3)
+  • Lùi bước, hoặc gửi lại đúng trạng thái hiện tại
+  • Mọi bước từ Đã hủy
+end note
+
+note left of ChoPha
+  <b>Lỗi khác:</b>
+  • Chuỗi lạ (vd "abc") → 422
+  • Sai vai trò → 403 · chưa đăng nhập → 401
+  • Đơn không tồn tại → 404
+  (giả định B2)
+end note
+@enduml

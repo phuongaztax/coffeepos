@@ -1,0 +1,20 @@
+# Đặt tại /opt/coffeepos-web/ trên VPS. Dự án Docker riêng "coffeepos-web", không dùng chung gì với dự án khác.
+name: coffeepos-web
+services:
+  web:
+    image: coffeepos-web:latest
+    container_name: coffeepos-web
+    restart: unless-stopped
+    env_file: .env            # DATABASE_URL, SESSION_SECRET (chmod 600, không commit)
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      COOKIE_SECURE: "false"  # đang chạy http ở cổng riêng; bật "true" khi có https
+      NODE_OPTIONS: --max-old-space-size=192
+    ports:
+      - "8088:3000"
+    mem_limit: 320m           # VPS chỉ có 1GB RAM
+    networks: [coffeepos]
+networks:
+  coffeepos:                  # mạng của container coffeepos-db → kết nối DB qua tên "coffeepos-db"
+    name: coffeepos_default
+    external: true

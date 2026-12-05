@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: #f5f5f4;
+  color: #1c1917;
+}
+
+@media print {
+  body { background: #fff; }
+  @page { margin: 6mm; }
+}

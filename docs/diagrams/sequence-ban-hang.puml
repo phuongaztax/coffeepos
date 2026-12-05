@@ -1,0 +1,58 @@
+@startuml sequence-ban-hang
+title CoffeePOS — Một lượt bán (BH-1, BH-2, BH-3)
+
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Thu ngân" as TN
+participant "checkout.html" as CO
+participant "server.js\n(api/index.js)" as SV
+database "SQLite\n(node:sqlite)" as DB
+participant "receipt.html" as RC
+actor "Pha chế" as PC
+
+TN -> CO : Chọn món, số lượng, size
+TN -> CO : Bấm "Thanh toán"
+CO -> SV : POST /api/orders (kèm token)\n{ items: [{ productId, qty, size, price }] }
+
+group Kiểm tra (cần có)
+  SV -> SV : authorize()
+  note right #FFE5E5
+    <b>LỖI (BH-2):</b> hiện chưa gọi authorize()
+  end note
+
+  SV -> SV : Kiểm tra ≥ 1 món,\nmỗi món qty 1–50
+  note right #FFE5E5
+    <b>LỖI (BH-2):</b> qty âm vẫn trả 201
+  end note
+end
+
+alt Chưa đăng nhập
+  SV --> CO : 401
+  CO --> TN : Yêu cầu đăng nhập
+else Đơn rỗng / qty ngoài 1–50 / món không tồn tại
+  SV --> CO : 422 "Số lượng từ 1 đến 50"…
+  CO --> TN : Hiển thị lỗi
+else Hợp lệ
+  SV -> DB : SELECT price FROM products
+  DB --> SV : price
+  note right of SV #FFE5E5
+    <b>LỖI (BH-3):</b> hiện dùng price từ trình duyệt
+    ----
+    <b>Thay đổi:</b> size L → price + 6.000đ
+  end note
+
+  SV -> SV : tongTienDon()  (lib/don-hang.js, BH-1)
+  SV -> DB : INSERT orders + order_items\n(lưu đơn giá lúc bán, status = Chờ pha)
+  note right of SV #FFE5E5
+    <b>LỖI (DC-2):</b> mã CP- + 6 số cuối Date.now()
+    → trùng khi đồng thời → 500
+  end note
+  DB --> SV : orderId
+  SV --> CO : 201 Created { code: "CP-…", total }
+  CO -> RC : Mở hóa đơn CP-…
+  RC --> TN : In hóa đơn
+  SV --> PC : Đơn hiện ở màn quầy pha
+end
+
+@enduml

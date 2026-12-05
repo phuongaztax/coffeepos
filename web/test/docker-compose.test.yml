@@ -1,0 +1,22 @@
+# PostgreSQL RIÊNG cho kiểm thử — không liên quan DB trên VPS hay container dự án khác.
+# Dữ liệu nằm trên tmpfs: tắt container là mất, mỗi lần test seed lại từ đầu.
+name: coffeepos-test
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: coffeepos-test-db
+    environment:
+      POSTGRES_DB: coffeepos_test
+      POSTGRES_USER: coffeepos_test
+      POSTGRES_PASSWORD: coffeepos_test
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:55434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffeepos_test -d coffeepos_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

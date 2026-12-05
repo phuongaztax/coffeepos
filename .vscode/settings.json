@@ -1,0 +1,15 @@
+{
+  "sqltools.connections": [
+    {
+      "name": "CoffeePOS (VPS qua SSH tunnel)",
+      "driver": "PostgreSQL",
+      "previewLimit": 50,
+      "server": "127.0.0.1",
+      "port": 55433,
+      "database": "coffeepos",
+      "username": "coffeepos",
+      "askForPassword": true,
+      "connectionTimeout": 15
+    }
+  ]
+}

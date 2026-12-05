@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DB: mở SSH tunnel tới VPS (DB 55433 + web 58081)",
+      "type": "shell",
+      "command": "ssh -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -L 55433:127.0.0.1:5433 -L 58081:127.0.0.1:8081 root@42.96.2.64",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    }
+  ]
+}

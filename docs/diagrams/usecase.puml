@@ -1,0 +1,95 @@
+@startuml usecase
+title CoffeePOS — Sơ đồ Use Case (đề buổi 7-8)\n~150 đơn/ngày · cao điểm 7h–9h · 2→3 quầy · đơn GrabFood/ShopeeFood
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor<<giả định>> #FFF4D6
+  BorderColor<<giả định>> #B7950B
+}
+
+actor "Nhân viên\nđã đăng nhập" as NV
+actor "Thu ngân\n(3)" as TN
+actor "Pha chế\n(3)" as PC
+actor "Quản lý\n(1)" as QL
+actor "Chủ quán / Admin\n(1)" as AD
+actor "Kỹ thuật" as KT
+actor "Giám sát\n(Uptime Kuma)" as MON <<hệ thống>>
+
+NV <|-- TN
+NV <|-- PC
+NV <|-- QL
+NV <|-- AD
+
+rectangle "CoffeePOS" {
+  package "Chung" {
+    usecase "Đăng nhập" as UC_Login
+    usecase "Vào ca / Ra ca" as UC_Att
+  }
+  package "Bán hàng (Bài 1)" {
+    usecase "Bán hàng tại quầy\n(chọn món, size, SL →\nthanh toán → in hóa đơn CP-…)" as UC_Sale
+    usecase "Sửa giá, thêm món" as UC_Product
+  }
+  package "Quầy pha & ca (Bài 2)" {
+    usecase "Nhận đơn\n(Chờ pha → Đang pha)" as UC_Take
+    usecase "Hoàn tất đơn" as UC_Done
+    usecase "Hủy đơn\n(chỉ khi Chờ pha)" as UC_Cancel <<giả định>>
+    usecase "Xếp ca" as UC_Shift
+    usecase "Xem chấm công" as UC_ViewAtt
+    usecase "Duyệt bản mới\n(preview → production)" as UC_Approve
+  }
+  package "Đóng ca & lương (Bài 3)" {
+    usecase "Đếm két, đóng ca" as UC_Close
+    usecase "Duyệt chênh lệch\n(thiếu > 20.000đ)" as UC_Diff
+    usecase "Tạo bảng lương" as UC_Payroll
+  }
+  package "Vận hành" {
+    usecase "Theo dõi pipeline" as UC_Pipe
+    usecase "Rollback" as UC_Rollback
+    usecase "Cảnh báo khi sập\n(Telegram)" as UC_Alert
+  }
+}
+
+NV --> UC_Login
+NV --> UC_Att
+
+TN --> UC_Sale
+TN --> UC_Close
+TN --> UC_Cancel
+
+PC --> UC_Take
+PC --> UC_Done
+
+QL --> UC_Shift
+QL --> UC_ViewAtt
+QL --> UC_Diff
+QL --> UC_Payroll
+QL --> UC_Cancel
+
+AD --> UC_Product
+AD --> UC_Approve
+
+KT --> UC_Pipe
+KT --> UC_Rollback
+
+UC_Alert <-- MON
+UC_Alert ..> QL : báo tin
+
+UC_Diff ..> UC_Close : <<extend>>\n(thiếu > 20.000đ)
+
+note right of UC_Cancel
+  <b>Giả định B1:</b> đề không nói ai hủy đơn;
+  chọn Thu ngân và Quản lý.
+end note
+
+note bottom of UC_Sale
+  Luật: đơn ≥ 1 món · 1–50 ly/món · giá từ CSDL
+  · chỉ nhân viên đã đăng nhập · size L +6.000đ
+end note
+
+legend right
+  Chi tiết từng ticket: docs/requirements/
+  Giả định: docs/README.md (A*), docs/van-hanh.md (B*, C*)
+endlegend
+@enduml

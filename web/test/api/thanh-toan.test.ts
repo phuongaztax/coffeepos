@@ -4,7 +4,7 @@
  * bảng quyết định cho xetGiaoDich.
  */
 import { describe, expect, it } from "vitest";
-import { crc16, maThanhToan, timMaThanhToan, vietQrPayload, xetGiaoDich } from "../../src/lib/domain/thanh-toan";
+import { binChoQr, crc16, maThanhToan, timMaThanhToan, vietQrPayload, xetGiaoDich } from "../../src/lib/domain/thanh-toan";
 
 describe("mã thanh toán trong nội dung chuyển khoản", () => {
   it("CP-261206-0042 → CP2612060042 (bỏ dấu gạch vì ngân hàng hay xóa ký tự đặc biệt)", () => {
@@ -81,5 +81,18 @@ describe("xét giao dịch SePay (bảng quyết định)", () => {
   });
   it("đơn đã thanh toán rồi (chuyển hai lần) → review", () => {
     expect(xetGiaoDich(vao(35000), TK, { ...donCho, payment_status: "paid" }).loai).toBe("review");
+  });
+});
+
+describe("chế độ trải nghiệm (chưa gắn ngân hàng thật)", () => {
+  it("có BIN thật → dùng BIN đó", () => {
+    expect(binChoQr("970436", false)).toBe("970436");
+    expect(binChoQr("970436", true)).toBe("970436");
+  });
+  it("chưa có BIN, đang trải nghiệm → BIN 000000 (không ngân hàng nào nhận, không thể chuyển nhầm tiền thật)", () => {
+    expect(binChoQr(null, true)).toBe("000000");
+  });
+  it("chưa có BIN, không trải nghiệm → không vẽ QR", () => {
+    expect(binChoQr(null, false)).toBeNull();
   });
 });

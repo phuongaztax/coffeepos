@@ -49,6 +49,14 @@ export function vietQrPayload(p: { bin: string; accountNo: string; amount: numbe
   return s + crc16(s);
 }
 
+/** BIN giả cho chế độ trải nghiệm: không có ngân hàng nào mang mã này → quét không chuyển được tiền thật. */
+export const BIN_TRAI_NGHIEM = "000000";
+
+/** BIN dùng để vẽ QR. Chưa có BIN thật: trải nghiệm → BIN giả; chạy thật → không vẽ QR (null). */
+export function binChoQr(bin: string | null, traiNghiem: boolean) {
+  return bin ?? (traiNghiem ? BIN_TRAI_NGHIEM : null);
+}
+
 export type GiaoDichVao = {
   transferType: string;
   amount: number;

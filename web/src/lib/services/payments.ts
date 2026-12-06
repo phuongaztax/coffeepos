@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { pool, query, queryOne, tx } from "../db";
 import { AppError } from "../errors";
 import type { CurrentUser } from "../auth";
-import { QR_HET_HAN_PHUT, timMaThanhToan, vietQrPayload, xetGiaoDich } from "../domain/thanh-toan";
+import { binChoQr, QR_HET_HAN_PHUT, timMaThanhToan, vietQrPayload, xetGiaoDich } from "../domain/thanh-toan";
 
 /**
  * Tài khoản nhận tiền — lấy từ biến môi trường (.env trên VPS), không ghi cứng trong mã.
@@ -15,7 +15,10 @@ export function bankConfig() {
   const bin = process.env.BANK_BIN?.trim() || null;
   const accountNo = process.env.BANK_ACCOUNT_NO?.trim();
   if (!accountNo) return null;
+  const demo = process.env.PAYMENT_DEMO === "true";   // bản trải nghiệm: SePay Test mode, chưa có ngân hàng thật
   return {
+    demo,
+    qrBin: binChoQr(bin, demo),
     bin,
     accountNo,
     accountName: process.env.BANK_ACCOUNT_NAME?.trim() ?? "",
@@ -68,9 +71,9 @@ export async function getPayment(idOrCode: string) {
     expiresAt: new Date(o.created_at.getTime() + QR_HET_HAN_PHUT * 60_000).toISOString(),
     paidAt: o.paid_at,
     warning: o.warning,
-    bank: bank && { bankName: bank.bankName, accountNo: bank.accountNo, accountName: bank.accountName },
-    qr: choTien && bank?.bin && o.payment_ref
-      ? vietQrPayload({ bin: bank.bin, accountNo: bank.accountNo, amount: o.total, info: o.payment_ref })
+    bank: bank && { bankName: bank.bankName, accountNo: bank.accountNo, accountName: bank.accountName, demo: bank.demo },
+    qr: choTien && bank?.qrBin && o.payment_ref
+      ? vietQrPayload({ bin: bank.qrBin, accountNo: bank.accountNo, amount: o.total, info: o.payment_ref })
       : null,
   };
 }

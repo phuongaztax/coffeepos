@@ -14,7 +14,7 @@ export type PaymentInfo = {
   expiresAt: string;
   paidAt: string | null;
   warning: string | null;
-  bank: { bankName: string; accountNo: string; accountName: string } | null;
+  bank: { bankName: string; accountNo: string; accountName: string; demo: boolean } | null;
 };
 
 const POLL_MS = 2000;
@@ -93,6 +93,9 @@ export function TransferPanel({ initial, qrSrc, canConfirm }: { initial: Payment
       {waiting && (
         <>
           <h2 className="font-semibold text-stone-900">Quét mã để chuyển khoản</h2>
+          {p.bank?.demo && (
+            <div className="mt-2"><Alert tone="amber"><b>Bản trải nghiệm</b> — mã QR mẫu, quét sẽ không chuyển được tiền. Dùng <b>Mô phỏng giao dịch</b> trên SePay để thử.</Alert></div>
+          )}
           {qrSrc ? (
             // eslint-disable-next-line @next/next/no-img-element -- SVG sinh tại máy chủ
             <img src={qrSrc} alt="Mã VietQR" className="mx-auto my-3 size-60" />

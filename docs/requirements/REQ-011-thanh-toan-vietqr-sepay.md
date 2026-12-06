@@ -39,6 +39,7 @@ Chủ dự án: "bổ sung tính năng thanh toán chuyển khoản cho hóa đ�
 - Webhook xác thực bằng header `Authorization: Apikey <khóa>`; khóa nằm trong `.env` trên VPS, không commit. (đề xuất)
 - Mọi giao dịch SePay gửi về đều được lưu (bảng `bank_transactions`) để đối soát. (đề xuất)
 - QR sinh tại máy chủ theo chuẩn VietQR/EMVCo, không gọi dịch vụ ảnh bên ngoài. (đề xuất)
+- Bản trải nghiệm (`PAYMENT_DEMO=true`, chủ dự án chọn 2026-12-06): chưa có ngân hàng thật → QR mẫu BIN `000000` có nhãn "Bản trải nghiệm"; thử bằng Mô phỏng giao dịch của SePay.
 - Đơn tiền mặt, đơn GrabFood/ShopeeFood: coi như đã thanh toán, không đổi luồng.
 
 ## Ngoài phạm vi

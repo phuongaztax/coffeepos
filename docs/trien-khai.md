@@ -75,6 +75,8 @@ ssh root@42.96.2.64 "docker exec -i coffeepos-db psql -U coffeepos -d coffeepos 
 
 Biến trong `/opt/coffeepos-web/.env` (chmod 600, không commit): `BANK_BIN`, `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`, `SEPAY_WEBHOOK_KEY`. Sửa xong chạy `docker compose up -d` trong `/opt/coffeepos-web`.
 
+**Bản trải nghiệm** (đang bật, SePay Test mode): `PAYMENT_DEMO=true`, chưa có `BANK_BIN` → màn hóa đơn vẽ QR mẫu với BIN `000000` (không ngân hàng nào nhận, quét không chuyển được tiền) kèm nhãn "Bản trải nghiệm". Khi chạy thật: xóa `PAYMENT_DEMO`, điền `BANK_BIN`, `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` thật.
+
 Cấu hình bên SePay (my.sepay.vn → **Tích hợp Webhook** → Thêm webhook):
 
 | Ô | Giá trị |

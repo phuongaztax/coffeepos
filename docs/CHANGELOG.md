@@ -1,6 +1,7 @@
 # Nhật ký thay đổi đặc tả
 
 ## 2026-12-06
+- Thêm REQ-011: thanh toán chuyển khoản bằng VietQR, nhận kết quả qua webhook SePay. Chốt: đơn chỉ vào Quầy pha khi tiền về; QR hết hạn 10 phút tự hủy; chuyển thiếu/thừa → quản lý duyệt ở Đối soát.
 - Thêm REQ-010: chủ quán sửa tên, nhóm món (sửa lỗi gõ).
 - Thêm REQ-009: tải ảnh sản phẩm (chủ quán, lưu PostgreSQL, ≤ 1MB) và trang `/huong-dan`.
 - Sửa lỗi bán hàng sập khi thêm món trên http (`crypto.randomUUID`).

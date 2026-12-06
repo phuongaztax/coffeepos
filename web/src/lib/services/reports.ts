@@ -15,15 +15,16 @@ export async function monthsWithOrders() {
   return r.map((x) => x.m);
 }
 
+/** Doanh thu chỉ tính đơn đã nhận tiền (REQ-011: đơn chuyển khoản chưa trả không tính). */
 const IN_MONTH = "to_char(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') = $1";
 
 export async function monthReport(month: string) {
   const [kpi, daily, hourly, top, sources, payments] = await Promise.all([
     queryOne<{ orders: number; revenue: number; cancelled: number; cups: number }>(
-      `SELECT count(*) FILTER (WHERE o.status <> 'cancelled')::int AS orders,
-              COALESCE(sum(o.total) FILTER (WHERE o.status <> 'cancelled'), 0)::bigint AS revenue,
+      `SELECT count(*) FILTER (WHERE o.status <> 'cancelled' AND o.payment_status = 'paid')::int AS orders,
+              COALESCE(sum(o.total) FILTER (WHERE o.status <> 'cancelled' AND o.payment_status = 'paid'), 0)::bigint AS revenue,
               count(*) FILTER (WHERE o.status = 'cancelled')::int AS cancelled,
-              COALESCE((SELECT sum(i.qty) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE ${IN_MONTH} AND o.status <> 'cancelled'), 0)::int AS cups
+              COALESCE((SELECT sum(i.qty) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid'), 0)::int AS cups
        FROM orders o WHERE ${IN_MONTH}`,
       [month],
     ),
@@ -31,28 +32,28 @@ export async function monthReport(month: string) {
       `SELECT to_char(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS day,
               sum(o.total)::bigint AS revenue, count(*)::int AS orders,
               extract(isodow FROM (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')) IN (6, 7) AS weekend
-       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' GROUP BY 1, 4 ORDER BY 1`,
+       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid' GROUP BY 1, 4 ORDER BY 1`,
       [month],
     ),
     query<{ hour: number; orders: number }>(
       `SELECT extract(hour FROM o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::int AS hour, count(*)::int AS orders
-       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' GROUP BY 1 ORDER BY 1`,
+       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid' GROUP BY 1 ORDER BY 1`,
       [month],
     ),
     query<{ name: string; cups: number; revenue: number }>(
       `SELECT p.name, sum(i.qty)::int AS cups, sum(i.line_total)::bigint AS revenue
        FROM order_items i JOIN orders o ON o.id = i.order_id JOIN products p ON p.id = i.product_id
-       WHERE ${IN_MONTH} AND o.status <> 'cancelled' GROUP BY p.name ORDER BY cups DESC LIMIT 8`,
+       WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid' GROUP BY p.name ORDER BY cups DESC LIMIT 8`,
       [month],
     ),
     query<{ source: string; orders: number; revenue: number }>(
       `SELECT o.source, count(*)::int AS orders, sum(o.total)::bigint AS revenue
-       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' GROUP BY 1 ORDER BY 2 DESC`,
+       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid' GROUP BY 1 ORDER BY 2 DESC`,
       [month],
     ),
     query<{ payment_method: string; orders: number; revenue: number }>(
       `SELECT o.payment_method, count(*)::int AS orders, sum(o.total)::bigint AS revenue
-       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' GROUP BY 1 ORDER BY 2 DESC`,
+       FROM orders o WHERE ${IN_MONTH} AND o.status <> 'cancelled' AND o.payment_status = 'paid' GROUP BY 1 ORDER BY 2 DESC`,
       [month],
     ),
   ]);

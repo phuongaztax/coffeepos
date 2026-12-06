@@ -53,6 +53,7 @@ Ticket chỉ chuyển **Done** khi đạt đủ nghiệm thu. Đề khuyên: là
 | [REQ-008](requirements/REQ-008-giao-dien-web-nextjs.md) | Giao diện web Next.js (PostgreSQL) | Chờ nghiệm thu | Cao | 2026-12-05 |
 | [REQ-009](requirements/REQ-009-anh-san-pham-va-huong-dan.md) | Ảnh sản phẩm + trang hướng dẫn sử dụng | Chờ nghiệm thu | Trung bình | 2026-12-06 |
 | [REQ-010](requirements/REQ-010-sua-ten-nhom-mon.md) | Sửa tên, nhóm món | Chờ nghiệm thu | Trung bình | 2026-12-06 |
+| [REQ-011](requirements/REQ-011-thanh-toan-vietqr-sepay.md) | Thanh toán chuyển khoản VietQR + SePay | Chờ nghiệm thu | Cao | 2026-12-06 |
 
 ## Câu chủ quán hỏi → ticket trả lời
 | Câu hỏi | Ticket |

@@ -20,6 +20,7 @@ export const NAV: NavItem[] = [
   { href: "/san-pham", label: "Sản phẩm", roles: ["cashier", "manager", "admin"] },
   { href: "/luong", label: "Bảng lương", roles: ["manager", "admin"] },
   { href: "/bao-cao", label: "Báo cáo", roles: ["manager", "admin"] },
+  { href: "/doi-soat", label: "Đối soát CK", roles: ["manager", "admin"] },
   { href: "/huong-dan", label: "Hướng dẫn", roles: ["cashier", "barista", "manager", "admin"] },
 ];
 

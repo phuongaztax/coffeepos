@@ -40,6 +40,13 @@ export const PAYMENT_LABEL: Record<string, string> = {
   app: "Qua app",
 };
 
+/** REQ-011: trạng thái tiền của đơn chuyển khoản. */
+export const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  unpaid: "chờ tiền",
+  paid: "đã nhận",
+  expired: "hết hạn",
+};
+
 export const CASH_STATUS_LABEL: Record<string, string> = {
   open: "Đang mở",
   closed: "Đã đóng",

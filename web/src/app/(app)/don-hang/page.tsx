@@ -47,7 +47,7 @@ async function Orders({ searchParams }: { searchParams: Promise<SP> }) {
                 <td className="px-3 py-2 font-mono"><Link className="text-amber-800 hover:underline" href={`/hoa-don/${o.code}`}>{o.code}</Link></td>
                 <td className="whitespace-nowrap px-3 py-2">{dateTime(o.created_at)}</td>
                 <td className="px-3 py-2">{SOURCE_LABEL[o.source]}</td>
-                <td className="px-3 py-2">{PAYMENT_LABEL[o.payment_method]}</td>
+                <td className="px-3 py-2">{PAYMENT_LABEL[o.payment_method]}{o.payment_method === "transfer" && o.payment_status === "unpaid" && o.status === "pending" && <> <Badge tone="amber">chờ tiền</Badge></>}</td>
                 <td className="px-3 py-2 tabular-nums">{o.item_count}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{vnd(o.total)}</td>
                 <td className="px-3 py-2"><Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge></td>

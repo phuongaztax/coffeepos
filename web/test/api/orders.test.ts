@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { api, counts, db, tokenOf } from "../support/api";
+import { api, counts, db, markPaid, tokenOf } from "../support/api";
 
 const BAC_XIU = 1;      // 35.000đ trong seed test
 const TRA_VAI = 5;      // 42.000đ
@@ -93,6 +93,7 @@ describe("5. Phân quyền API quản trị đơn", () => {
   beforeAll(async () => {
     const r = await createOrder({ source: "counter_2", paymentMethod: "transfer", items: [{ productId: TRA_VAI, size: "M", qty: 1 }] });
     ({ id, code } = r.body);
+    await markPaid(id);
   });
 
   it("chưa đăng nhập: xem danh sách, xem đơn, đổi trạng thái, tạo đơn đều 401", async () => {
@@ -142,6 +143,7 @@ describe("6. Chuyển trạng thái đơn (luồng thật: pending → preparing
 
   beforeAll(async () => {
     id = (await createOrder({ source: "counter_1", paymentMethod: "transfer", items: [{ productId: BAC_XIU, size: "M", qty: 1 }] })).body.id;
+    await markPaid(id);
   });
 
   it("pending → done (bỏ bước) bị từ chối 409, trạng thái giữ nguyên", async () => {

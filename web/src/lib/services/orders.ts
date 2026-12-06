@@ -4,6 +4,8 @@ import { AppError } from "../errors";
 import type { CurrentUser } from "../auth";
 import { kiemTraDon, tongTienDon, type DongMon } from "../domain/don-hang";
 import { kiemTraChuyen } from "../domain/trang-thai";
+import { maThanhToan } from "../domain/thanh-toan";
+import { expireUnpaid } from "./payments";
 
 export const SOURCES = ["counter_1", "counter_2", "grabfood", "shopeefood"] as const;
 export const PAYMENTS = ["cash", "transfer", "app"] as const;
@@ -19,6 +21,7 @@ export type OrderRow = {
   code: string;
   source: string;
   payment_method: string;
+  payment_status: string;
   status: string;
   total: number;
   created_at: Date;
@@ -42,6 +45,7 @@ export type OrderItemRow = {
  * - giá đọc từ bảng products (bỏ qua mọi `price` client gửi)
  * - mã CP-YYMMDD-NNNN sinh bằng bộ đếm UPSERT nguyên tử → không trùng khi đồng thời
  * - đơn tiền mặt tại quầy phải có két đang mở ở quầy đó
+ * - đơn chuyển khoản: chờ tiền (payment_status = unpaid) tới khi SePay báo về (REQ-011)
  */
 export async function createOrder(user: CurrentUser, input: CreateOrderInput) {
   if (!(SOURCES as readonly string[]).includes(input.source)) throw new AppError(422, "Nguồn đơn không hợp lệ");
@@ -87,10 +91,11 @@ export async function createOrder(user: CurrentUser, input: CreateOrderInput) {
     );
     const code = `CP-${ctr.rows[0].day}-${String(ctr.rows[0].n).padStart(4, "0")}`;
 
+    const chuyenKhoan = payment === "transfer";
     const o = await c.query<{ id: string }>(
-      `INSERT INTO orders (code, source, payment_method, status, cashier_id, cash_session_id, total)
-       VALUES ($1, $2, $3, 'pending', $4, $5, $6) RETURNING id`,
-      [code, input.source, payment, user.uid, sessionId, tong],
+      `INSERT INTO orders (code, source, payment_method, status, cashier_id, cash_session_id, total, payment_status, payment_ref)
+       VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7, $8) RETURNING id`,
+      [code, input.source, payment, user.uid, sessionId, tong, chuyenKhoan ? "unpaid" : "paid", chuyenKhoan ? maThanhToan(code) : null],
     );
     const orderId = o.rows[0].id;
     for (const d of dong) {
@@ -104,7 +109,7 @@ export async function createOrder(user: CurrentUser, input: CreateOrderInput) {
 }
 
 const ORDER_SELECT = `
-  SELECT o.id, o.code, o.source, o.payment_method, o.status, o.total, o.created_at, o.done_at, o.cancelled_at,
+  SELECT o.id, o.code, o.source, o.payment_method, o.payment_status, o.status, o.total, o.created_at, o.done_at, o.cancelled_at,
          u.full_name AS cashier_name
   FROM orders o JOIN users u ON u.id = o.cashier_id`;
 
@@ -132,6 +137,7 @@ export async function listOrders(f: OrderFilter) {
   if (f.q) { params.push(`%${f.q.trim().toUpperCase()}%`); where.push(`o.code LIKE $${params.length}`); }
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const page = Math.max(1, f.page ?? 1);
+  await expireUnpaid();
   const [rows, agg] = await Promise.all([
     query<OrderRow & { item_count: number }>(
       `${ORDER_SELECT.replace("u.full_name AS cashier_name", "u.full_name AS cashier_name, (SELECT sum(qty)::int FROM order_items i WHERE i.order_id = o.id) AS item_count")}
@@ -139,7 +145,7 @@ export async function listOrders(f: OrderFilter) {
       params,
     ),
     queryOne<{ n: number; revenue: number }>(
-      `SELECT count(*)::int AS n, COALESCE(sum(total) FILTER (WHERE status <> 'cancelled'), 0)::bigint AS revenue FROM orders o ${w}`,
+      `SELECT count(*)::int AS n, COALESCE(sum(total) FILTER (WHERE status <> 'cancelled' AND payment_status = 'paid'), 0)::bigint AS revenue FROM orders o ${w}`,
       params,
     ),
   ]);
@@ -150,13 +156,17 @@ export async function listOrders(f: OrderFilter) {
 export async function changeStatus(user: CurrentUser, orderId: string, to: unknown) {
   if (!/^\d+$/.test(orderId)) throw new AppError(404, "Không tìm thấy đơn");
   return tx(async (c) => {
-    const cur = await c.query<{ status: string; code: string }>(
-      "SELECT status, code FROM orders WHERE id = $1::bigint FOR UPDATE",
+    const cur = await c.query<{ status: string; code: string; payment_status: string }>(
+      "SELECT status, code, payment_status FROM orders WHERE id = $1::bigint FOR UPDATE",
       [orderId],
     );
     if (!cur.rows[0]) throw new AppError(404, "Không tìm thấy đơn");
     const kq = kiemTraChuyen(cur.rows[0].status, to, user.role);
     if (!kq.ok) throw new AppError(kq.status, kq.message);
+    // REQ-011: chưa nhận tiền chuyển khoản thì chưa được pha
+    if (to === "preparing" && cur.rows[0].payment_status !== "paid") {
+      throw new AppError(409, "Đơn chưa thanh toán (đang chờ chuyển khoản)");
+    }
     await c.query(
       `UPDATE orders SET status = $2,
          done_at = CASE WHEN $2 = 'done' THEN now() ELSE done_at END,
@@ -170,6 +180,7 @@ export async function changeStatus(user: CurrentUser, orderId: string, to: unkno
 
 /** Bảng quầy pha: đơn đang chờ/đang pha (mọi ngày) + 20 đơn hoàn tất gần nhất hôm nay. */
 export async function barBoard() {
+  await expireUnpaid();
   const rows = await query<OrderRow & { items: { name: string; size: string; qty: number }[] }>(
     `${ORDER_SELECT.replace(
       "u.full_name AS cashier_name",
@@ -177,7 +188,7 @@ export async function barBoard() {
        (SELECT json_agg(json_build_object('name', p.name, 'size', i.size, 'qty', i.qty) ORDER BY i.id)
           FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = o.id) AS items`,
     )}
-     WHERE o.status IN ('pending', 'preparing')
+     WHERE (o.status IN ('pending', 'preparing') AND o.payment_status = 'paid')   -- REQ-011: chờ tiền về mới pha
         OR (o.status = 'done' AND o.done_at >= date_trunc('day', now()))
      ORDER BY o.created_at`,
   );

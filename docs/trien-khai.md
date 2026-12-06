@@ -69,7 +69,22 @@ Bản mới cần bảng/cột mới thì **chạy migration trên DB VPS trư�
 ssh root@42.96.2.64 "docker exec -i coffeepos-db psql -U coffeepos -d coffeepos -v ON_ERROR_STOP=1" < db/migrations/00X-ten.sql
 ```
 
-Đã chạy: `001-web.sql`, `002-product-images.sql` (2026-12-06).
+Đã chạy: `001-web.sql`, `002-product-images.sql`, `003-thanh-toan-chuyen-khoan.sql` (2026-12-06).
+
+## Chuyển khoản VietQR + SePay (REQ-011)
+
+Biến trong `/opt/coffeepos-web/.env` (chmod 600, không commit): `BANK_BIN`, `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`, `SEPAY_WEBHOOK_KEY`. Sửa xong chạy `docker compose up -d` trong `/opt/coffeepos-web`.
+
+Cấu hình bên SePay (my.sepay.vn → **Tích hợp Webhook** → Thêm webhook):
+
+| Ô | Giá trị |
+|---|---|
+| Sự kiện | Có tiền vào |
+| URL | `http://coffeepos.soft-az.online:8088/api/sepay/webhook` (đổi sang https khi xong Cloudflare) |
+| Kiểu chứng thực | API Key — dán đúng `SEPAY_WEBHOOK_KEY` |
+| Content-Type | application/json |
+
+Thử: SePay → **Mô phỏng giao dịch**, nội dung `CP…` của một đơn đang chờ, đúng số tiền → màn hóa đơn đổi "Đã nhận tiền". Giao dịch không khớp xem ở `/doi-soat`.
 
 ## Việc thường dùng
 

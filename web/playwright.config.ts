@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { TEST_DATABASE_URL, TEST_SESSION_SECRET } from "./test/support/test-db";
+import { TEST_DATABASE_URL, TEST_PAYMENT_ENV, TEST_SESSION_SECRET } from "./test/support/test-db";
 
 const PORT = 3102;
 
@@ -27,6 +27,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL: TEST_DATABASE_URL, SESSION_SECRET: TEST_SESSION_SECRET, NODE_ENV: "production" },
+    env: { ...TEST_PAYMENT_ENV, DATABASE_URL: TEST_DATABASE_URL, SESSION_SECRET: TEST_SESSION_SECRET, NODE_ENV: "production" },
   },
 });

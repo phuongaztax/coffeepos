@@ -9,6 +9,14 @@ import pg from "pg";
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgresql://coffeepos_test:coffeepos_test@127.0.0.1:55434/coffeepos_test";
 export const TEST_SESSION_SECRET = "test-secret-chi-dung-cho-kiem-thu-0123456789abcdef";
+/** REQ-011: tài khoản nhận tiền + khóa webhook GIẢ, chỉ dùng cho kiểm thử. */
+export const TEST_PAYMENT_ENV = {
+  BANK_BIN: "970436",
+  BANK_NAME: "Ngân hàng test",
+  BANK_ACCOUNT_NO: "0000000001",
+  BANK_ACCOUNT_NAME: "COFFEEPOS TEST",
+  SEPAY_WEBHOOK_KEY: "khoa-webhook-chi-dung-cho-kiem-thu",
+};
 
 export function assertTestDatabase(url = TEST_DATABASE_URL) {
   const u = new URL(url);

@@ -39,7 +39,7 @@ node -e "console.log(`UPDATE users SET password_hash='${require('bcryptjs').hash
 | Đường dẫn | Việc | Ticket |
 |---|---|---|
 | `/ban-hang` | Chọn món, size M/L (+6.000đ), số lượng 1–50, nguồn đơn, thanh toán → hóa đơn | BH-1..3, DC-2 |
-| `/hoa-don/[mã]` | Hóa đơn, in được | BH-1 |
+| `/hoa-don/[mã]` | Hóa đơn, in được; đơn chuyển khoản hiện mã VietQR, tự đổi "Đã nhận tiền" khi SePay báo | BH-1, REQ-011 |
 | `/quay-pha` | 3 cột Chờ pha / Đang pha / Hoàn tất, tự cập nhật 5 giây | QP-1 |
 | `/don-hang` | Tra cứu đơn theo ngày, trạng thái, nguồn, mã | |
 | `/ket` | Mở két, đóng két (server tính tiền kỳ vọng), quản lý duyệt thiếu > 20.000đ | DC-1 |
@@ -48,6 +48,7 @@ node -e "console.log(`UPDATE users SET password_hash='${require('bcryptjs').hash
 | `/san-pham` | Bảng giá; admin sửa giá, thêm món, ngừng bán | |
 | `/luong` | Tạo bảng lương theo kỳ, tăng ca × 1,5 | DC-3 |
 | `/bao-cao` | Doanh thu, số đơn, theo ngày, giờ, món, nguồn, thanh toán | |
+| `/doi-soat` | Quản lý: giao dịch SePay không tự khớp, đơn đang chờ chuyển khoản | REQ-011 |
 
 ## API (dùng cho test/smoke)
 
@@ -61,7 +62,12 @@ node -e "console.log(`UPDATE users SET password_hash='${require('bcryptjs').hash
 | POST | `/api/orders` `{source,paymentMethod,items:[{productId,size,qty}]}` | 201 / 401 / 403 / 422 |
 | GET | `/api/orders?date=&status=&source=&q=&page=` | 200 |
 | GET | `/api/orders/{id hoặc mã}` | 200 / 404 |
-| PATCH | `/api/orders/{id}/status` `{status}` | 200 / 403 / 409 bước cấm / 422 trạng thái lạ |
+| PATCH | `/api/orders/{id}/status` `{status}` | 200 / 403 / 409 bước cấm hoặc chưa trả tiền / 422 trạng thái lạ |
+| GET | `/api/orders/{id hoặc mã}/payment` | 200 trạng thái tiền + chuỗi VietQR / 404 |
+| POST | `/api/orders/{id}/payment` `{action:"confirm"}` (quản lý, chủ quán) | 200 / 403 / 409 |
+| POST | `/api/sepay/webhook` header `Authorization: Apikey <SEPAY_WEBHOOK_KEY>` | 200 `{success:true}` / 401 / 422 |
+| POST | `/api/bank-transactions/{id}` `{action:"confirm-order"\|"resolve", note}` (quản lý, chủ quán) | 200 / 403 / 409 |
+| GET | `/api/reports?month=YYYY-MM` (quản lý, chủ quán) | 200 / 422 |
 
 Server bỏ qua mọi giá/tổng tiền client gửi.
 

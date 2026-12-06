@@ -23,5 +23,8 @@ export async function createOrderViaApi(baseURL: string, items: object[]) {
     body: JSON.stringify({ source: "counter_2", paymentMethod: "transfer", items }),
   });
   expect(r.status).toBe(201);
-  return (await r.json()) as { id: string; code: string; total: number };
+  const o = (await r.json()) as { id: string; code: string; total: number };
+  // REQ-011: đơn chuyển khoản chỉ vào Quầy pha khi đã nhận tiền → coi như khách đã trả
+  await db.query("UPDATE orders SET payment_status = 'paid', paid_at = now() WHERE id = $1", [o.id]);
+  return o;
 }

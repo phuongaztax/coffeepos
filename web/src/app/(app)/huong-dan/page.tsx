@@ -26,6 +26,14 @@ const PHAN: Phan[] = [
           <li>Màn hóa đơn hiện mã đơn dạng <code>CP-YYMMDD-NNNN</code>; bấm <b>In hóa đơn</b> nếu cần, rồi <b>+ Đơn mới</b>.</li>
         </ol>
       ) },
+      { tieuDe: "Khách chuyển khoản (VietQR)", noiDung: (
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Chọn <b>Chuyển khoản</b> → <b>Thanh toán</b>. Màn hóa đơn hiện <b>mã QR</b> đã có sẵn số tiền và nội dung <code>CP…</code>.</li>
+          <li>Khách quét mã bằng app ngân hàng, <b>không sửa nội dung</b>. Tiền về thì màn hình tự hiện <b>✓ Đã nhận tiền</b> và đơn mới sang Quầy pha.</li>
+          <li>Mã có hạn <b>10 phút</b>; hết hạn đơn tự hủy. Khách đổi ý thì bấm <b>Hủy đơn</b>.</li>
+          <li>Khách chuyển thiếu/thừa hoặc sai nội dung: đơn chờ quản lý duyệt ở màn <b>Đối soát CK</b>.</li>
+        </ol>
+      ) },
       { tieuDe: "Tổng tiền do máy chủ tính", noiDung: <>Giá lấy từ bảng Sản phẩm; số trên màn hình chỉ để xem trước. Món vừa bị ngừng bán sẽ bị từ chối, giỏ hàng được giữ nguyên để bạn bỏ món đó rồi thanh toán lại.</> },
       { tieuDe: "Tra cứu đơn", href: "/don-hang", noiDung: <>Màn <b>Đơn hàng</b>: tìm theo mã, lọc theo ngày, trạng thái, nguồn.</> },
       { tieuDe: "Hủy đơn", href: "/quay-pha", noiDung: <>Ở <b>Quầy pha</b>, đơn còn <b>Chờ pha</b> có nút <b>Hủy</b>. Đơn đã Nhận hoặc Hoàn tất thì không hủy được.</> },
@@ -53,6 +61,7 @@ const PHAN: Phan[] = [
     buoc: [
       { tieuDe: "Xếp ca", href: "/ca-lam", noiDung: <>Màn <b>Lịch ca</b> → chọn người, ngày, giờ, vị trí → <b>Xếp ca</b>. Một người không thể có hai ca trùng giờ.</> },
       { tieuDe: "Duyệt két thiếu tiền", href: "/ket", noiDung: <>Phiên két thiếu quá 20.000đ hiện ở mục chờ duyệt. Kiểm tra lý do với thu ngân rồi bấm <b>Duyệt</b>.</> },
+      { tieuDe: "Đối soát chuyển khoản", href: "/doi-soat", noiDung: <>Giao dịch không tự khớp (chuyển thiếu/thừa, sai nội dung, tiền về sau khi đơn hết hạn) hiện ở mục <b>Cần xử lý</b>. Bấm <b>Xác nhận đơn</b> để chấp nhận số tiền và cho đơn sang Quầy pha, hoặc <b>Đã xử lý…</b> kèm ghi chú (vd đã hoàn tiền). Tiền đã vào tài khoản mà hệ thống chưa nhận: mở đơn → <b>Xác nhận đã nhận tiền</b>.</> },
       { tieuDe: "Bảng lương", href: "/luong", noiDung: <>Chọn kỳ lương (tháng) → <b>Tạo / tính lại bảng lương</b>. Lương = giờ làm × lương giờ; phần vượt 8 giờ mỗi lần chấm công tính × 1,5. Lần quên ra ca không được tính giờ.</> },
       { tieuDe: "Báo cáo", href: "/bao-cao", noiDung: <>Doanh thu theo ngày, đơn theo giờ, món bán chạy, tỉ lệ nguồn đơn. Doanh thu không tính đơn đã hủy.</> },
     ],

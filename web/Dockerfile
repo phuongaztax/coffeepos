@@ -10,6 +10,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # db.ts tạo Pool khi nạp module; Pool chưa kết nối nên URL giả đủ cho bước build
+ARG NEXT_DEPLOYMENT_ID
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:1/build SESSION_SECRET=build-only-secret-not-used-at-runtime-000 npm run build
 
 FROM node:22-alpine

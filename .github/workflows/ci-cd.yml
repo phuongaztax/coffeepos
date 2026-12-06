@@ -4,6 +4,7 @@ name: CI/CD web
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]   # sửa tài liệu không deploy lại
   pull_request:
   workflow_dispatch:
 
@@ -66,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build image
-        run: docker build -t coffeepos-web:latest web
+        run: docker build --build-arg NEXT_DEPLOYMENT_ID=${{ github.sha }} -t coffeepos-web:latest web
       - name: Gửi image lên VPS, chạy, kiểm tra health (hỏng thì VPS tự quay về bản trước)
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}

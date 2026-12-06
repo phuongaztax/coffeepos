@@ -32,10 +32,11 @@ Hướng dẫn cho Claude Code khi làm việc trong dự án này.
 ## Bản web Next.js (`web/`)
 
 - Next.js 16 (App Router, `cacheComponents`, `proxy.ts`), Tailwind v4, `pg`, JWT (jose) trong cookie httpOnly. Hướng dẫn chạy, tài khoản demo, API: [web/README.md](web/README.md).
-- Cần đường hầm DB (cổng 55433) + `web/.env.local` (không commit). Mật khẩu tài khoản trên DB VPS: file `tai-khoan.local.md` (không commit; DB test vẫn `coffee123`).
+- Máy dev: `npm run db:dev:up && npm run db:dev:reset` (Postgres local cổng 55435, `coffeepos_dev`); `npm run dev` luôn dùng DB này. Đường hầm 55433 (DB thật) chỉ để xem bằng Adminer/SQLTools. Mật khẩu tài khoản trên DB VPS: file `tai-khoan.local.md` (không commit; DB test vẫn `coffee123`).
 - Lệnh: `cd web && npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck`.
 - Test: `npm run test:db:up` (Postgres test riêng, Docker, cổng 55434) rồi `npm test` (Vitest + Supertest + Playwright). Không bao giờ trỏ test vào DB VPS.
-- Triển khai: container `coffeepos-web` trên VPS, `/opt/coffeepos-web/`, cổng **8088** (http, `COOKIE_SECURE=false`), http://coffeepos.soft-az.online:8088. Cổng 80/443 thuộc dự án cầu lông — **không sửa Caddy của họ**. Không build trên VPS. CI/CD: `.github/workflows/ci-cd.yml` (+ `rollback.yml`); script `deploy/deploy.sh` (tự rollback khi health hỏng). Chi tiết: [docs/trien-khai.md](docs/trien-khai.md).
+- **Quy trình (REQ-012):** nhánh `feature/*` → PR vào `staging` (tự deploy cổng **8089**, DB `coffeepos_staging`) → PR `staging` → `main` (chủ quán merge, deploy production). `main`/`staging` được bảo vệ, không push thẳng. Migration tự chạy khi deploy (`schema_migrations`), không chạy tay; `EXPECTED_DB` chặn trỏ nhầm DB.
+- Triển khai production: container `coffeepos-web` trên VPS, `/opt/coffeepos-web/`, cổng **8088** (http, `COOKIE_SECURE=false`), http://coffeepos.soft-az.online:8088. Cổng 80/443 thuộc dự án cầu lông — **không sửa Caddy của họ**. Không build trên VPS. CI/CD: `.github/workflows/ci-cd.yml` (+ `rollback.yml`); script `deploy/deploy.sh` (tự rollback khi health hỏng). Chi tiết: [docs/trien-khai.md](docs/trien-khai.md).
 - Luật nghiệp vụ thuần ở `web/src/lib/domain/`; truy vấn ở `web/src/lib/services/`. Server tự tính tiền.
 
 ## Cấu trúc thư mục

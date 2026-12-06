@@ -1,4 +1,5 @@
 # CoffeePOS web — image chạy trên VPS (build ở máy dev/GitHub Actions, KHÔNG build trên VPS 1GB RAM)
+# Build (từ gốc repo): docker build --build-context migrations=db/migrations -t coffeepos-web:latest web
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -21,6 +22,9 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
+# REQ-012: bộ chạy migration + file migration (build context "migrations" = db/migrations) — deploy.sh chạy trước khi đổi bản
+COPY --from=build --chown=app:app /app/scripts/migrate.mjs ./scripts/migrate.mjs
+COPY --from=migrations --chown=app:app . ./migrations
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

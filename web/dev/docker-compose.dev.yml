@@ -1,0 +1,23 @@
+# PostgreSQL RIÊNG cho máy dev (REQ-012) — không phải DB thật trên VPS. Dữ liệu giữ trong volume, nạp lại bằng `npm run db:dev:reset`.
+name: coffeepos-dev
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: coffeepos-dev-db
+    environment:
+      POSTGRES_DB: coffeepos_dev
+      POSTGRES_USER: coffeepos_dev
+      POSTGRES_PASSWORD: coffeepos_dev
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:55435:5432"
+    volumes:
+      - coffeepos-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffeepos_dev -d coffeepos_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  coffeepos-dev-data:

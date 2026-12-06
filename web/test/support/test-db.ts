@@ -2,9 +2,10 @@
  * Kết nối + dựng lại CSDL KIỂM THỬ. Có chốt an toàn: chỉ chạy khi tên DB kết thúc bằng "_test"
  * và máy chủ là localhost (hoặc đang chạy trong CI) — không bao giờ xóa nhầm DB thật trên VPS.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { runMigrations } from "../../scripts/migrate.mjs";
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgresql://coffeepos_test:coffeepos_test@127.0.0.1:55434/coffeepos_test";
@@ -28,6 +29,9 @@ export function assertTestDatabase(url = TEST_DATABASE_URL) {
 }
 
 const ROOT = path.resolve(__dirname, "../../..");
+export const MIGRATIONS_DIR = path.join(ROOT, "db/migrations");
+/** Biến môi trường cho server test: kiểm tra đúng DB + đủ migration như production (REQ-012). */
+export const TEST_HEALTH_ENV = { APP_ENV: "test", EXPECTED_DB: "coffeepos_test", MIGRATIONS_DIR };
 const sql = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
 export function testPool() {
@@ -46,10 +50,8 @@ export async function resetTestDatabase() {
     await c.query("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
     await c.query(sql("db/schema.sql"));
     await c.query(sql("web/test/fixtures/seed-test.sql"));
-    // mọi migration theo thứ tự tên file (001, 002, …)
-    for (const f of readdirSync(path.join(ROOT, "db/migrations")).filter((f) => f.endsWith(".sql")).sort()) {
-      await c.query(sql(`db/migrations/${f}`));
-    }
+    // mọi migration theo thứ tự tên file (001, 002, …), ghi vào schema_migrations như khi deploy thật
+    await runMigrations(c, { dir: MIGRATIONS_DIR, expectedDb: "coffeepos_test" });
   } finally {
     await c.end();
   }

@@ -3,7 +3,8 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import type { Role } from "./roles";
 
-export const SESSION_COOKIE = "coffeepos_session";
+// Staging và production chung tên miền (khác cổng) nên chung cookie → mỗi môi trường đặt tên riêng (REQ-012)
+export const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME || "coffeepos_session";
 const TTL_SECONDS = 12 * 60 * 60; // 12 giờ ~ một ngày làm việc
 
 export type SessionPayload = { uid: number; role: Role; name: string };

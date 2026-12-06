@@ -1,9 +1,11 @@
-# Kiểm thử mọi push/PR; push lên main mà test xanh thì deploy lên VPS (http://coffeepos.soft-az.online:8088)
+# Kiểm thử mọi PR. Merge vào nhánh môi trường mà test xanh thì deploy (REQ-012):
+#   staging → http://coffeepos.soft-az.online:8089 (DB coffeepos_staging)
+#   main    → http://coffeepos.soft-az.online:8088 (production, DB coffeepos)
 name: CI/CD web
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
     paths-ignore: ["docs/**", "**/*.md"]   # sửa tài liệu không deploy lại
   pull_request:
   workflow_dispatch:
@@ -57,18 +59,22 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    concurrency: production
+    concurrency: deploy-${{ github.ref_name }}
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      PORT: ${{ github.ref_name == 'main' && '8088' || '8089' }}
+      TAG: ${{ github.ref_name == 'main' && 'latest' || 'staging' }}
     environment:
-      name: production
-      url: http://coffeepos.soft-az.online:8088
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: http://coffeepos.soft-az.online:${{ github.ref_name == 'main' && '8088' || '8089' }}
     steps:
       - uses: actions/checkout@v5
-      - name: Build image
-        run: docker build --build-arg NEXT_DEPLOYMENT_ID=${{ github.sha }} -t coffeepos-web:latest web
-      - name: Gửi image lên VPS, chạy, kiểm tra health (hỏng thì VPS tự quay về bản trước)
+      - name: Build image (kèm migration trong db/migrations)
+        run: docker build --build-context migrations=db/migrations --build-arg NEXT_DEPLOYMENT_ID=${{ github.sha }} -t "coffeepos-web:$TAG" web
+      - name: Gửi image lên VPS, migrate, chạy, kiểm tra health (hỏng thì VPS tự quay về bản trước)
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -77,6 +83,9 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          docker save coffeepos-web:latest | gzip | ssh -i ~/.ssh/deploy_key "root@$VPS_HOST" deploy
-      - name: Smoke test từ Internet
-        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "http://${{ secrets.VPS_HOST }}:8088/api/health"
+          docker save "coffeepos-web:$TAG" | gzip | ssh -i ~/.ssh/deploy_key "root@$VPS_HOST" "deploy $TARGET"
+      - name: Smoke test từ Internet (đúng môi trường, đúng DB, đủ migration)
+        run: |
+          body=$(curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "http://${{ secrets.VPS_HOST }}:$PORT/api/health")
+          echo "$body"
+          echo "$body" | grep -q "\"env\":\"$TARGET\""

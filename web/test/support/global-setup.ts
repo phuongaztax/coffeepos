@@ -1,7 +1,7 @@
 /** Vitest globalSetup: dựng lại DB test, chạy `next start` trỏ vào DB test, kiểm tra đúng DB rồi mới cho chạy test. */
 import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
-import { resetTestDatabase, TEST_DATABASE_URL, TEST_PAYMENT_ENV, TEST_SESSION_SECRET } from "./test-db";
+import { resetTestDatabase, TEST_DATABASE_URL, TEST_HEALTH_ENV, TEST_PAYMENT_ENV, TEST_SESSION_SECRET } from "./test-db";
 
 export const API_PORT = 3101;
 let server: ChildProcess | undefined;
@@ -20,7 +20,7 @@ export default async function setup() {
   const web = path.resolve(__dirname, "../..");
   server = spawn(process.execPath, [path.join(web, "node_modules/next/dist/bin/next"), "start", "-p", String(API_PORT)], {
     cwd: web,
-    env: { ...process.env, ...TEST_PAYMENT_ENV, DATABASE_URL: TEST_DATABASE_URL, SESSION_SECRET: TEST_SESSION_SECRET, NODE_ENV: "production" },
+    env: { ...process.env, ...TEST_PAYMENT_ENV, ...TEST_HEALTH_ENV, DATABASE_URL: TEST_DATABASE_URL, SESSION_SECRET: TEST_SESSION_SECRET, NODE_ENV: "production" },
     stdio: ["ignore", "inherit", "inherit"],
   });
   const base = `http://127.0.0.1:${API_PORT}`;

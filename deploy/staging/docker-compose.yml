@@ -1,0 +1,23 @@
+# STAGING (REQ-012). Đặt tại /opt/coffeepos-staging/ trên VPS. Bản thử trước khi lên production, cổng 8089.
+name: coffeepos-staging
+services:
+  web:
+    image: coffeepos-web:staging
+    container_name: coffeepos-staging
+    restart: unless-stopped
+    env_file: .env            # DATABASE_URL → coffeepos_staging, SESSION_SECRET riêng, PAYMENT_DEMO=true
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      APP_ENV: staging
+      EXPECTED_DB: coffeepos_staging
+      SESSION_COOKIE_NAME: coffeepos_staging_session   # chung tên miền với production → cookie riêng
+      COOKIE_SECURE: "false"
+      NODE_OPTIONS: --max-old-space-size=160
+    ports:
+      - "8089:3000"
+    mem_limit: 256m
+    networks: [coffeepos]
+networks:
+  coffeepos:
+    name: coffeepos_default
+    external: true

@@ -1,15 +1,39 @@
 # Triển khai CoffeePOS web lên VPS + GitHub + domain
 
 ```
-GitHub (push main) ──► GitHub Actions: lint · typecheck · test API · test E2E
-                                         │ xanh
-                                         ▼
-                        build image Docker ──ssh (khóa deploy giới hạn)──► VPS 42.96.2.64
-                                                                            /opt/coffeepos-web/deploy.sh
-                                                                            ├─ nạp image, chạy container coffeepos-web
-                                                                            ├─ kiểm tra /api/health
-                                                                            └─ hỏng → tự quay về bản trước
-Trình duyệt ──► http://coffeepos.soft-az.online:8088 ──► coffeepos-web ──► coffeepos-db (mạng coffeepos_default)
+feature/<mã> ──PR──► staging ──PR (chủ quán merge)──► main
+     │                  │                               │
+  máy dev:           CI test ─xanh─► deploy STAGING     CI test ─xanh─► deploy PRODUCTION
+  DB local 55435     :8089, DB coffeepos_staging        :8088, DB coffeepos
+                                   │                               │
+                     deploy.sh <môi trường>: nạp image → migrate (từ chối nếu sai DB)
+                     → chạy → /api/health (đúng DB + đủ migration) → hỏng thì quay về bản trước
+```
+
+## Quy trình làm tính năng (REQ-012)
+
+1. Tạo nhánh từ `staging`: `git checkout staging && git pull && git checkout -b feature/REQ-xxx-ten`.
+2. Làm trên máy với **DB local**: `cd web && npm run db:dev:up && npm run db:dev:reset && npm run dev`. `npm run dev` luôn dùng `coffeepos_dev` (cổng 55435), không chạm DB thật.
+3. Migration mới: thêm file `db/migrations/00X-ten.sql` (chỉ thêm, chạy lại an toàn). **Không chạy tay trên VPS** — deploy tự chạy.
+4. Push nhánh → mở PR vào `staging` → CI xanh → merge → tự deploy **staging** http://coffeepos.soft-az.online:8089.
+5. Kiểm tra trên staging → mở PR `staging` → `main` → **chủ quán bấm merge** → tự deploy **production**.
+
+`main` và `staging` được bảo vệ: chỉ merge qua PR có CI `test` xanh, không push thẳng.
+
+| Môi trường | Nhánh | Địa chỉ | DB | Thư mục VPS |
+|---|---|---|---|---|
+| Dev | `feature/*` | http://localhost:3000 | `coffeepos_dev` (Docker trên máy) | — |
+| Staging | `staging` | http://coffeepos.soft-az.online:8089 | `coffeepos_staging` (bản sao production) | `/opt/coffeepos-staging/` |
+| Production | `main` | http://coffeepos.soft-az.online:8088 | `coffeepos` | `/opt/coffeepos-web/` |
+
+**Kiểm tra đúng DB:** mỗi môi trường khai báo `EXPECTED_DB` trong compose. Bộ chạy migration và `/api/health` so với tên DB thật; sai → migrate từ chối / health 503 → deploy dừng, giữ bản cũ. Smoke test của CI còn kiểm `"env"` trong health đúng môi trường.
+
+**Làm mới dữ liệu staging từ production** (trên VPS, xóa sạch staging):
+
+```bash
+docker stop coffeepos-staging
+docker exec coffeepos-db sh -c 'dropdb -U coffeepos coffeepos_staging && createdb -U coffeepos coffeepos_staging && pg_dump -U coffeepos coffeepos | psql -q -U coffeepos -d coffeepos_staging'
+docker start coffeepos-staging
 ```
 
 ## Hiện trạng (2026-12-05)
@@ -63,11 +87,9 @@ Từ đây, mỗi lần `git push` lên `main`: Actions chạy test → xanh th�
 
 ## Migration CSDL
 
-Bản mới cần bảng/cột mới thì **chạy migration trên DB VPS trước khi push** (file trong `db/migrations/`, viết kiểu chạy lại an toàn):
+Từ REQ-012: **deploy tự chạy migration** (`web/scripts/migrate.mjs` trong image, bảng `schema_migrations`), trước khi đổi bản. Migration hỏng → giữ nguyên bản đang chạy. Viết migration kiểu chỉ thêm, chạy lại an toàn, để rollback về image cũ vẫn chạy được.
 
-```bash
-ssh root@42.96.2.64 "docker exec -i coffeepos-db psql -U coffeepos -d coffeepos -v ON_ERROR_STOP=1" < db/migrations/00X-ten.sql
-```
+Chạy tay (chỉ khi cần cứu): `docker compose run --rm --no-deps -T web node scripts/migrate.mjs migrations` trong thư mục môi trường trên VPS.
 
 Đã chạy: `001-web.sql`, `002-product-images.sql`, `003-thanh-toan-chuyen-khoan.sql` (2026-12-06).
 
@@ -93,9 +115,9 @@ Thử: SePay → **Mô phỏng giao dịch**, nội dung `CP…` của một đ�
 | Việc | Cách làm |
 |---|---|
 | Deploy bản mới | `git push` lên `main` (hoặc tab Actions → **CI/CD web** → Run workflow) |
-| Rollback | Tab Actions → **Rollback web** → Run workflow; hoặc trên VPS: `/opt/coffeepos-web/deploy.sh rollback` |
-| Deploy tay từ máy (không qua GitHub) | `cd web && docker build -t coffeepos-web:latest . && docker save coffeepos-web:latest \| gzip \| ssh -i ~/.ssh/coffeepos_deploy root@42.96.2.64 deploy` |
-| Xem trạng thái | `ssh -i ~/.ssh/coffeepos_deploy root@42.96.2.64 status` |
+| Rollback | Tab Actions → **Rollback web** → chọn môi trường → Run workflow; hoặc trên VPS: `/opt/coffeepos-web/deploy.sh rollback production` (hoặc `staging`) |
+| Deploy tay từ máy (không qua GitHub) | Từ gốc repo: `docker build --build-context migrations=db/migrations -t coffeepos-web:staging web && docker save coffeepos-web:staging \| gzip \| ssh -i ~/.ssh/coffeepos_deploy root@42.96.2.64 "deploy staging"` (production: tag `latest`, lệnh `deploy production`) |
+| Xem trạng thái | `ssh -i ~/.ssh/coffeepos_deploy root@42.96.2.64 "status production"` (hoặc `staging`) |
 | Xem log | Trên VPS: `docker logs --tail 100 coffeepos-web` |
 | Dừng / chạy lại | Trên VPS, trong `/opt/coffeepos-web`: `docker compose stop` / `docker compose up -d` |
 

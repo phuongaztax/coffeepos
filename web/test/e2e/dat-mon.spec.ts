@@ -3,7 +3,13 @@ import { db, login, productTile } from "./helpers";
 
 /** Luồng đặt món (chạy trên Chromium desktop + điện thoại). Màn đặt món của repo là POS /ban-hang do thu ngân thao tác. */
 test.describe("Đặt món @dat-mon", () => {
-  test.beforeEach(async ({ page }) => { await login(page, "thungan1"); await expect(page).toHaveURL(/ban-hang/); });
+  test.beforeEach(async ({ page }) => {
+    // Bản chạy thật là http (không phải secure context) → trình duyệt KHÔNG có crypto.randomUUID.
+    // 127.0.0.1 của test lại là secure context, nên xóa đi để giả lập đúng môi trường thật.
+    await page.addInitScript(() => { delete (Crypto.prototype as { randomUUID?: unknown }).randomUUID; });
+    await login(page, "thungan1");
+    await expect(page).toHaveURL(/ban-hang/);
+  });
 
   test("menu: chỉ hiện món đang bán, tìm theo tên, lọc danh mục", async ({ page }) => {
     await expect(productTile(page, "Bạc xỉu")).toBeVisible();

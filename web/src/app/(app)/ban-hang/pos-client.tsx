@@ -15,6 +15,9 @@ type Source = (typeof SOURCES)[number];
 const SOURCE_KEY = "coffeepos.source";
 const isSource = (v: string | null): v is Source => !!v && (SOURCES as readonly string[]).includes(v);
 const noSubscribe = () => () => {};
+// Khóa dòng giỏ hàng. Không dùng crypto.randomUUID: hàm đó chỉ có trên https/localhost, bản chạy thật là http.
+let lineSeq = 0;
+const nextLineKey = () => `line-${++lineSeq}`;
 
 export function PosClient({ products, openCounters }: { products: P[]; openCounters: string[] }) {
   const router = useRouter();
@@ -46,7 +49,7 @@ export function PosClient({ products, openCounters }: { products: P[]; openCount
     setLines((ls) => {
       const i = ls.findIndex((l) => l.productId === p.id && l.size === "M");
       if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, qty: Math.min(l.qty + 1, SO_LUONG_MAX) } : l));
-      return [...ls, { key: crypto.randomUUID(), productId: p.id, size: "M", qty: 1 }];
+      return [...ls, { key: nextLineKey(), productId: p.id, size: "M", qty: 1 }];
     });
   }
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));

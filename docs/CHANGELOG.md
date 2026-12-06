@@ -1,5 +1,9 @@
 # Nhật ký thay đổi đặc tả
 
+## 2026-12-06
+- Thêm REQ-009: tải ảnh sản phẩm (chủ quán, lưu PostgreSQL, ≤ 1MB) và trang `/huong-dan`.
+- Sửa lỗi bán hàng sập khi thêm món trên http (`crypto.randomUUID`).
+
 ## 2026-12-05 (6)
 - Triển khai web lên VPS: container `coffeepos-web` cổng 8088 (http), domain `coffeepos.soft-az.online`, CI/CD GitHub Actions + rollback. Đổi mật khẩu mọi tài khoản trên DB VPS. Xem `docs/trien-khai.md`.
 

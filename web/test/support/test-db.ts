@@ -2,7 +2,7 @@
  * Kết nối + dựng lại CSDL KIỂM THỬ. Có chốt an toàn: chỉ chạy khi tên DB kết thúc bằng "_test"
  * và máy chủ là localhost (hoặc đang chạy trong CI) — không bao giờ xóa nhầm DB thật trên VPS.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
@@ -38,7 +38,10 @@ export async function resetTestDatabase() {
     await c.query("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
     await c.query(sql("db/schema.sql"));
     await c.query(sql("web/test/fixtures/seed-test.sql"));
-    await c.query(sql("db/migrations/001-web.sql"));
+    // mọi migration theo thứ tự tên file (001, 002, …)
+    for (const f of readdirSync(path.join(ROOT, "db/migrations")).filter((f) => f.endsWith(".sql")).sort()) {
+      await c.query(sql(`db/migrations/${f}`));
+    }
   } finally {
     await c.end();
   }

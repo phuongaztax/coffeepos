@@ -2,12 +2,14 @@ import "server-only";
 import { query, queryOne } from "../db";
 import { AppError } from "../errors";
 
-export type Product = { id: number; name: string; category: string; price: number; active: boolean; updated_at: Date };
+export type Product = { id: number; name: string; category: string; price: number; active: boolean; updated_at: Date; image_v: number | null };
 
 export async function listProducts(opts: { activeOnly?: boolean } = {}) {
   return query<Product>(
-    `SELECT id, name, category, price, active, updated_at FROM products
-     ${opts.activeOnly ? "WHERE active" : ""} ORDER BY category, name`,
+    `SELECT p.id, p.name, p.category, p.price, p.active, p.updated_at,
+            (extract(epoch FROM i.updated_at) * 1000)::float8 AS image_v
+     FROM products p LEFT JOIN product_images i ON i.product_id = p.id
+     ${opts.activeOnly ? "WHERE p.active" : ""} ORDER BY p.category, p.name`,
   );
 }
 

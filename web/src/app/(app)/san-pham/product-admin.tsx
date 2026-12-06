@@ -1,11 +1,92 @@
 "use client";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createProductAction, toggleActiveAction, updatePriceAction } from "./actions";
 import { vnd } from "@/lib/format";
 import { Alert, Badge, btn, input, label, Table } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 
-type P = { id: number; name: string; category: string; price: number; active: boolean };
+type P = { id: number; name: string; category: string; price: number; active: boolean; image: string | null };
+
+const CANH_TOI_DA = 800; // px — thu nhỏ trên trình duyệt trước khi gửi (REQ-009)
+
+/** Thu nhỏ ảnh về cạnh dài ≤ 800px, xuất JPEG; giảm chất lượng tới khi < 1MB. */
+async function thuNhoAnh(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, CANH_TOI_DA / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bmp.width * k));
+  canvas.height = Math.max(1, Math.round(bmp.height * k));
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff"; // nền trắng cho ảnh PNG trong suốt
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  for (const q of [0.85, 0.7, 0.5]) {
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= 1024 * 1024) return blob;
+  }
+  throw new Error("Ảnh quá lớn");
+}
+
+function ImageCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function send(method: "POST" | "DELETE", body?: FormData) {
+    setBusy(true); setErr(null);
+    try {
+      const r = await fetch(`/api/products/${p.id}/image`, { method, body });
+      if (!r.ok) setErr((await r.json().catch(() => null))?.error ?? "Lỗi tải ảnh");
+      else router.refresh();
+    } catch {
+      setErr("Không gửi được ảnh");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onPick(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setErr("Chọn file ảnh"); return; }
+    try {
+      const fd = new FormData();
+      fd.append("file", await thuNhoAnh(file), "anh.jpg");
+      await send("POST", fd);
+    } catch {
+      setErr("Không đọc được ảnh");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {p.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh nhỏ, cache theo ?v=
+        <img src={p.image} alt={`Ảnh ${p.name}`} className="size-12 rounded-lg border border-stone-200 object-cover" />
+      ) : (
+        <span className="grid size-12 place-items-center rounded-lg border border-dashed border-stone-300 text-lg text-stone-300" aria-hidden>☕</span>
+      )}
+      {isAdmin && (
+        <div className="flex flex-col items-start gap-1">
+          <label className={`${btn.small} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {busy ? "Đang tải…" : p.image ? "Đổi ảnh" : "Tải ảnh"}
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+              aria-label={`Tải ảnh ${p.name}`} disabled={busy} onChange={(e) => onPick(e.target.files?.[0])} />
+          </label>
+          {p.image && (
+            <button type="button" disabled={busy} onClick={() => send("DELETE")} aria-label={`Xóa ảnh ${p.name}`}
+              className="text-xs text-stone-400 hover:text-rose-600">Xóa ảnh</button>
+          )}
+          {err && <span className="text-xs text-rose-700">{err}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function PriceCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
   const [editing, setEditing] = useState(false);
@@ -40,11 +121,12 @@ function PriceCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
 export function ProductTable({ products, isAdmin }: { products: P[]; isAdmin: boolean }) {
   const [pending, start] = useTransition();
   return (
-    <Table head={["Món", "Nhóm", "Trạng thái", "Giá (size M)", ...(isAdmin ? [""] : [])]}>
+    <Table head={["Ảnh", "Món", "Nhóm", "Trạng thái", "Giá (size M)", ...(isAdmin ? [""] : [])]}>
       {products.map((p) => (
         <tr key={p.id} className={p.active ? "" : "opacity-60"}>
+          <td className="px-3 py-2"><ImageCell p={p} isAdmin={isAdmin} /></td>
           <td className="px-3 py-2 font-medium">{p.name}</td>
-          <td className="px-3 py-2 text-stone-600">{p.category}</td>
+          <td className="whitespace-nowrap px-3 py-2 text-stone-600">{p.category}</td>
           <td className="px-3 py-2">{p.active ? <Badge tone="green">Đang bán</Badge> : <Badge>Ngừng bán</Badge>}</td>
           <td className="px-3 py-2 text-right"><PriceCell p={p} isAdmin={isAdmin} /></td>
           {isAdmin && (

@@ -7,7 +7,7 @@ import { donGia, SIZE_L_PHU_THU, SO_LUONG_MAX, type Size } from "@/lib/domain/do
 import { vnd, SOURCE_LABEL, PAYMENT_LABEL } from "@/lib/format";
 import { Alert, btn } from "@/components/ui";
 
-type P = { id: number; name: string; category: string; price: number };
+type P = { id: number; name: string; category: string; price: number; image?: string | null };
 type Line = { key: string; productId: number; size: Size; qty: number };
 
 const SOURCES = ["counter_1", "counter_2", "grabfood", "shopeefood"] as const;
@@ -38,6 +38,8 @@ export function PosClient({ products, openCounters }: { products: P[]; openCount
   const cats = useMemo(() => ["Tất cả", ...new Set(products.map((p) => p.category))], [products]);
   const shown = products.filter((p) => (cat === "Tất cả" || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase()));
 
+  // Chỉ dành chỗ ảnh khi có ít nhất một món có ảnh (chưa ai tải ảnh thì lưới gọn như cũ)
+  const hasImages = products.some((p) => p.image);
   const isApp = source === "grabfood" || source === "shopeefood";
   const counterOfSource = isApp ? "counter_1" : source;
   const needsCashDrawer = !isApp && payment === "cash" && !openCounters.includes(counterOfSource);
@@ -85,7 +87,13 @@ export function PosClient({ products, openCounters }: { products: P[]; openCount
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {shown.map((p) => (
             <button key={p.id} onClick={() => add(p)}
-              className="flex min-h-24 flex-col justify-between rounded-xl border border-stone-200 bg-white p-3 text-left shadow-sm transition hover:border-amber-600 hover:shadow active:scale-[0.98]">
+              className="flex min-h-24 flex-col justify-between overflow-hidden rounded-xl border border-stone-200 bg-white p-3 text-left shadow-sm transition hover:border-amber-600 hover:shadow active:scale-[0.98]">
+              {hasImages && (p.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ảnh nhỏ đã thu sẵn, cache theo ?v=
+                <img src={p.image} alt="" loading="lazy" className="-mx-3 -mt-3 mb-2 aspect-[4/3] w-[calc(100%+1.5rem)] max-w-none object-cover" />
+              ) : (
+                <span aria-hidden className="-mx-3 -mt-3 mb-2 grid aspect-[4/3] w-[calc(100%+1.5rem)] max-w-none place-items-center bg-stone-100 text-3xl text-stone-300">☕</span>
+              ))}
               <span className="font-medium text-stone-900">{p.name}</span>
               <span className="text-sm tabular-nums text-amber-800">{vnd(p.price)}</span>
             </button>

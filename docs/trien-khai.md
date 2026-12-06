@@ -61,6 +61,16 @@ gh secret set VPS_KNOWN_HOSTS < ~/.ssh/coffeepos_known_hosts
 
 Từ đây, mỗi lần `git push` lên `main`: Actions chạy test → xanh thì deploy → smoke test `/api/health` từ Internet.
 
+## Migration CSDL
+
+Bản mới cần bảng/cột mới thì **chạy migration trên DB VPS trước khi push** (file trong `db/migrations/`, viết kiểu chạy lại an toàn):
+
+```bash
+ssh root@42.96.2.64 "docker exec -i coffeepos-db psql -U coffeepos -d coffeepos -v ON_ERROR_STOP=1" < db/migrations/00X-ten.sql
+```
+
+Đã chạy: `001-web.sql`, `002-product-images.sql` (2026-12-06).
+
 ## Việc thường dùng
 
 | Việc | Cách làm |

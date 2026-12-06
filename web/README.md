@@ -6,15 +6,13 @@ Giao diện web CoffeePOS chạy trên PostgreSQL ở VPS (xem `../db/` và `../
 
 ## Chạy trên máy
 
-1. Mở đường hầm SSH tới DB (task VS Code **DB: mở SSH tunnel**), cổng local `55433`.
-2. Tạo `web/.env.local` theo `env.example`:
-   ```
-   DATABASE_URL=postgresql://coffeepos:<DB_PASSWORD>@127.0.0.1:55433/coffeepos
-   SESSION_SECRET=<chuỗi ngẫu nhiên ≥ 32 ký tự>
-   ```
-3. Lần đầu, chạy migration (thêm mật khẩu đăng nhập + bộ đếm mã đơn):
-   `ssh root@42.96.2.64 "docker exec -i coffeepos-db psql -U coffeepos -d coffeepos" < ../db/migrations/001-web.sql`
-4. `npm ci` rồi `npm run dev` (hoặc `npm run build && npm start`) → http://localhost:3000
+Máy dev dùng **PostgreSQL local riêng** (REQ-012), không dùng DB thật trên VPS:
+
+1. `npm ci`
+2. `npm run db:dev:up` (Docker, cổng `55435`) rồi `npm run db:dev:reset` (schema + dữ liệu mẫu tháng 11/2026 + migration; mật khẩu `coffee123`).
+3. `npm run dev` → http://localhost:3000. Script này luôn trỏ `coffeepos_dev`, bỏ qua `DATABASE_URL` trong `.env.local`.
+
+Xem dữ liệu thật thì dùng Adminer qua đường hầm (`docs/huong-dan-postgresql.md`), không chạy app dev trên DB thật. Quy trình nhánh + staging: `docs/trien-khai.md`.
 
 ## Tài khoản
 

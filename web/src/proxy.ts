@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 /** Kiểm tra lạc quan (chỉ đọc cookie, không truy vấn CSDL). Quyền thật kiểm ở từng trang/action/API. */
-const COOKIE = "coffeepos_session";
+const COOKIE = process.env.SESSION_COOKIE_NAME || "coffeepos_session"; // khớp lib/session.ts
 const HOME: Record<string, string> = { admin: "/bao-cao", manager: "/bao-cao", cashier: "/ban-hang", barista: "/quay-pha" };
 
 async function readRole(req: NextRequest) {

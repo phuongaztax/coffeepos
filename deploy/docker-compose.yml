@@ -1,13 +1,15 @@
-# Đặt tại /opt/coffeepos-web/ trên VPS. Dự án Docker riêng "coffeepos-web", không dùng chung gì với dự án khác.
+# PRODUCTION. Đặt tại /opt/coffeepos-web/ trên VPS. Dự án Docker riêng "coffeepos-web", không dùng chung gì với dự án khác.
 name: coffeepos-web
 services:
   web:
     image: coffeepos-web:latest
     container_name: coffeepos-web
     restart: unless-stopped
-    env_file: .env            # DATABASE_URL, SESSION_SECRET (chmod 600, không commit)
+    env_file: .env            # DATABASE_URL, SESSION_SECRET, BANK_*, SEPAY_* (chmod 600, không commit)
     environment:
       TZ: Asia/Ho_Chi_Minh
+      APP_ENV: production
+      EXPECTED_DB: coffeepos  # REQ-012: health + migrate từ chối nếu DATABASE_URL trỏ DB khác
       COOKIE_SECURE: "false"  # đang chạy http ở cổng riêng; bật "true" khi có https
       NODE_OPTIONS: --max-old-space-size=192
     ports:

@@ -27,6 +27,18 @@ export async function updatePriceAction(id: number, price: number): Promise<Acti
   }
 }
 
+/** REQ-010: sửa tên, nhóm (sửa lỗi gõ). Chỉ chủ quán. */
+export async function renameProductAction(id: number, name: string, category: string): Promise<ActionResult> {
+  try {
+    await authorize(["admin"]);
+    await updateProduct(id, { name, category });
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
 export async function toggleActiveAction(id: number, active: boolean): Promise<ActionResult> {
   try {
     await authorize(["admin"]);

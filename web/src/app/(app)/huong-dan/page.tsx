@@ -61,7 +61,7 @@ const PHAN: Phan[] = [
     role: "admin",
     intro: "Quản lý món, giá, ảnh món; xem mọi báo cáo.",
     buoc: [
-      { tieuDe: "Thêm món, sửa giá", href: "/san-pham", noiDung: <>Màn <b>Sản phẩm</b> → khung <b>Thêm món</b> (tên, nhóm, giá size M). Bấm <b>Sửa giá</b> ở từng dòng để đổi giá; giá làm tròn tới nghìn đồng. Size L luôn cộng 6.000đ.</> },
+      { tieuDe: "Thêm món, sửa giá", href: "/san-pham", noiDung: <>Màn <b>Sản phẩm</b> → khung <b>Thêm món</b> (tên, nhóm, giá size M). Bấm <b>Sửa giá</b> ở từng dòng để đổi giá; giá làm tròn tới nghìn đồng. Size L luôn cộng 6.000đ. Gõ sai tên thì bấm <b>✎ Sửa tên</b> dưới tên món để sửa tên và nhóm (hóa đơn cũ cũng hiện tên mới, giá cũ giữ nguyên).</> },
       { tieuDe: "Tải ảnh món", href: "/san-pham", noiDung: <>Bấm <b>Tải ảnh</b> ở cột Ảnh → chọn ảnh JPG, PNG hoặc WebP. Ảnh được tự thu nhỏ trước khi gửi và hiện ngay trên màn Bán hàng. <b>Đổi ảnh</b>/<b>Xóa ảnh</b> ở cùng chỗ.</> },
       { tieuDe: "Ngừng bán", href: "/san-pham", noiDung: <>Bấm <b>Ngừng bán</b>: món ẩn khỏi màn Bán hàng và máy chủ từ chối mọi đơn có món đó. Bấm <b>Bán lại</b> để mở lại.</> },
       { tieuDe: "Theo dõi", href: "/bao-cao", noiDung: <>Báo cáo, bảng lương, két và mọi màn của quản lý.</> },

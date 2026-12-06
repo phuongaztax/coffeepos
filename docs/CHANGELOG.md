@@ -1,6 +1,7 @@
 # Nhật ký thay đổi đặc tả
 
 ## 2026-12-06
+- Thêm REQ-010: chủ quán sửa tên, nhóm món (sửa lỗi gõ).
 - Thêm REQ-009: tải ảnh sản phẩm (chủ quán, lưu PostgreSQL, ≤ 1MB) và trang `/huong-dan`.
 - Sửa lỗi bán hàng sập khi thêm món trên http (`crypto.randomUUID`).
 

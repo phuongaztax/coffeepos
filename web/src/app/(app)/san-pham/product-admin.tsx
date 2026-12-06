@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createProductAction, toggleActiveAction, updatePriceAction } from "./actions";
+import { createProductAction, renameProductAction, toggleActiveAction, updatePriceAction } from "./actions";
 import { vnd } from "@/lib/format";
 import { Alert, Badge, btn, input, label, Table } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -88,6 +88,50 @@ function ImageCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
   );
 }
 
+/** REQ-010: sửa tên + nhóm ngay trên dòng (chỉ chủ quán). Chiếm cả ô Món và ô Nhóm khi đang sửa. */
+function NameCells({ p, isAdmin, categories }: { p: P; isAdmin: boolean; categories: string[] }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(p.name);
+  const [cat, setCat] = useState(p.category);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (!editing) {
+    return (
+      <>
+        <td className="px-3 py-2 font-medium">
+          {p.name}
+          {isAdmin && (
+            <button type="button" onClick={() => { setName(p.name); setCat(p.category); setErr(null); setEditing(true); }}
+              aria-label={`Sửa tên ${p.name}`} title="Sửa tên, nhóm"
+              className="block whitespace-nowrap text-xs font-normal text-stone-400 hover:text-amber-700">✎ Sửa tên</button>
+          )}
+        </td>
+        <td className="whitespace-nowrap px-3 py-2 text-stone-600">{p.category}</td>
+      </>
+    );
+  }
+  return (
+    <td colSpan={2} className="px-3 py-2">
+      <form className="flex flex-wrap items-center gap-1" onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await renameProductAction(p.id, name, cat);
+          if (r.ok) { setEditing(false); setErr(null); } else setErr(r.error);
+        });
+      }}>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label={`Tên mới cho ${p.name}`}
+          className="w-40 rounded border border-stone-300 px-2 py-1 text-sm" />
+        <input value={cat} onChange={(e) => setCat(e.target.value)} maxLength={80} list="cats-edit" aria-label={`Nhóm mới cho ${p.name}`}
+          className="w-28 rounded border border-stone-300 px-2 py-1 text-sm" />
+        <datalist id="cats-edit">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        <button disabled={pending} className={btn.small}>{pending ? "…" : "Lưu tên"}</button>
+        <button type="button" onClick={() => { setEditing(false); setErr(null); }} className={btn.small}>Hủy</button>
+        {err && <span role="alert" className="w-full text-xs text-rose-700">{err}</span>}
+      </form>
+    </td>
+  );
+}
+
 function PriceCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(p.price));
@@ -120,13 +164,13 @@ function PriceCell({ p, isAdmin }: { p: P; isAdmin: boolean }) {
 
 export function ProductTable({ products, isAdmin }: { products: P[]; isAdmin: boolean }) {
   const [pending, start] = useTransition();
+  const categories = [...new Set(products.map((p) => p.category))];
   return (
     <Table head={["Ảnh", "Món", "Nhóm", "Trạng thái", "Giá (size M)", ...(isAdmin ? [""] : [])]}>
       {products.map((p) => (
         <tr key={p.id} className={p.active ? "" : "opacity-60"}>
           <td className="px-3 py-2"><ImageCell p={p} isAdmin={isAdmin} /></td>
-          <td className="px-3 py-2 font-medium">{p.name}</td>
-          <td className="whitespace-nowrap px-3 py-2 text-stone-600">{p.category}</td>
+          <NameCells p={p} isAdmin={isAdmin} categories={categories} />
           <td className="px-3 py-2">{p.active ? <Badge tone="green">Đang bán</Badge> : <Badge>Ngừng bán</Badge>}</td>
           <td className="px-3 py-2 text-right"><PriceCell p={p} isAdmin={isAdmin} /></td>
           {isAdmin && (
